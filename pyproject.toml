@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novivoca"
+version = "1.0.0"
+description = "NoviVoca — Learn. Practice. Master. Offline desktop vocabulary trainer using the 5+5 mastery system."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6==6.12.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "Pillow==13.0.0",
+    "pytest==9.2.0",
+    "pytest-qt==4.5.0",
+    "pyinstaller==6.22.3",
+]
+
+[project.scripts]
+novivoca = "novivoca.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -q"
+qt_api = "pyside6"
