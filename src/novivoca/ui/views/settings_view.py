@@ -57,6 +57,7 @@ class SettingsView(QWidget):
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         outer.addWidget(scroll)
 
         page = QWidget()
@@ -84,6 +85,7 @@ class SettingsView(QWidget):
         self.ui_lang_lbl.setStyleSheet("font-weight: 600;")
         self.ui_lang_desc = QLabel()
         self.ui_lang_desc.setProperty("role", "muted")
+        self.ui_lang_desc.setWordWrap(True)
         ui_info.addWidget(self.ui_lang_lbl)
         ui_info.addWidget(self.ui_lang_desc)
 
@@ -133,6 +135,7 @@ class SettingsView(QWidget):
 
         self.def_langs_note = QLabel()
         self.def_langs_note.setProperty("role", "muted")
+        self.def_langs_note.setWordWrap(True)
         self.lang_card.body_layout.addWidget(self.def_langs_note)
         root.addWidget(self.lang_card)
 

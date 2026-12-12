@@ -185,8 +185,8 @@ class AccuracyDonutChart(_BaseChart):
             return
 
         w, h = self.width(), self.height()
-        ring_diam = min(h - 32, w * 0.48, 168)
-        cx = w * 0.30
+        ring_diam = min(h - 44, w * 0.42, 150)
+        cx = w * 0.28
         cy = h * 0.50
         rect = QRectF(cx - ring_diam / 2.0, cy - ring_diam / 2.0, ring_diam, ring_diam)
         thickness = max(14.0, ring_diam * 0.16)

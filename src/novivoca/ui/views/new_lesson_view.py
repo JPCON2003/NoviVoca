@@ -292,6 +292,7 @@ class CsvDropZone(QFrame):
 
         self.sub_lbl = QLabel(self)
         self.sub_lbl.setProperty("role", "muted")
+        self.sub_lbl.setWordWrap(True)
         self.sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         btn_row = QHBoxLayout()
@@ -364,6 +365,7 @@ class NewLessonView(QWidget):
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         outer.addWidget(scroll)
 
         page = QWidget()
@@ -572,6 +574,7 @@ class NewLessonView(QWidget):
 
         self.s2_hint_lbl = QLabel()
         self.s2_hint_lbl.setProperty("role", "muted")
+        self.s2_hint_lbl.setWordWrap(True)
         tbl_card.body_layout.addWidget(self.s2_hint_lbl)
         lay.addWidget(tbl_card, 1)
 

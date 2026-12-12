@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from novivoca.config.paths import get_assets_dir
 from novivoca.theme.palette import ThemePalette
 
 
 def build_stylesheet(p: ThemePalette) -> str:
     """Generate the complete application QSS stylesheet from a ThemePalette."""
+    icons_dir = get_assets_dir() / "icons"
+    chevron_path = (
+        icons_dir / ("chevron_down_dark.svg" if p.is_dark else "chevron_down_light.svg")
+    ).as_posix()
+    check_path = (icons_dir / "checkmark_white.svg").as_posix()
     return f"""
     /* === Global Reset & Base Typography === */
     QWidget {{
@@ -342,8 +348,14 @@ def build_stylesheet(p: ThemePalette) -> str:
     QComboBox::drop-down {{
         subcontrol-origin: padding;
         subcontrol-position: top right;
-        width: 26px;
+        width: 28px;
         border-left: none;
+    }}
+
+    QComboBox::down-arrow {{
+        image: url("{chevron_path}");
+        width: 12px;
+        height: 12px;
     }}
 
     QComboBox QAbstractItemView {{
@@ -411,6 +423,7 @@ def build_stylesheet(p: ThemePalette) -> str:
     QCheckBox::indicator:checked {{
         background-color: {p.accent};
         border-color: {p.accent};
+        image: url("{check_path}");
     }}
 
     /* === Progress Bar === */

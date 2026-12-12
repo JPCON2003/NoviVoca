@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from novivoca.config.paths import get_backups_dir
 from novivoca.database.connection import Database
 from novivoca.database.migrations import LATEST_SCHEMA_VERSION, REQUIRED_TABLES, run_migrations
 
@@ -120,9 +119,11 @@ class BackupService:
         if not validation.is_valid:
             return validation
 
-        # Take an automatic pre-restore safety backup in %LOCALAPPDATA%\NoviVoca\backups
+        # Take an automatic pre-restore safety backup alongside the active database
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        safety_path = get_backups_dir() / f"pre_restore_{stamp}.db"
+        safety_dir = self.db.db_path.parent / "backups"
+        safety_dir.mkdir(parents=True, exist_ok=True)
+        safety_path = safety_dir / f"pre_restore_{stamp}.db"
         try:
             self.create_backup(safety_path)
         except Exception:

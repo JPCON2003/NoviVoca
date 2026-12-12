@@ -14,10 +14,11 @@ class MetricCard(QFrame):
     def __init__(self, label: str = "", value: str = "0", subtext: str = "", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setProperty("role", "card")
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.setMinimumHeight(88)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(6)
 
         self.label_lbl = QLabel(label, self)
@@ -29,11 +30,13 @@ class MetricCard(QFrame):
 
         self.sub_lbl = QLabel(subtext, self)
         self.sub_lbl.setProperty("role", "muted")
+        self.sub_lbl.setWordWrap(True)
         self.sub_lbl.setVisible(bool(subtext))
 
         layout.addWidget(self.label_lbl)
         layout.addWidget(self.value_lbl)
         layout.addWidget(self.sub_lbl)
+        layout.addStretch(1)
 
     def set_data(self, label: str, value: str, subtext: str = "") -> None:
         self.label_lbl.setText(label)

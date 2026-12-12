@@ -156,9 +156,11 @@ class LessonCard(QFrame):
         prog_row.addLayout(s2_col, 0)
         root.addLayout(prog_row)
 
-        # Row 3: Action buttons
+        # Row 3: Action buttons (compact padding so all actions sit cleanly without horizontal overflow)
         act_row = QHBoxLayout()
-        act_row.setSpacing(8)
+        act_row.setSpacing(6)
+
+        compact_style = "padding: 6px 11px; font-size: 12.5px;"
 
         # Primary CTA based on lesson stage
         if lesson.status == STATUS_PASSED:
@@ -183,6 +185,7 @@ class LessonCard(QFrame):
             primary_btn.setIcon(make_icon("play", "#FFFFFF", 14))
             primary_btn.clicked.connect(lambda: self.start_learning.emit(lesson.id, False))
         primary_btn.setIconSize(icon_size(14))
+        primary_btn.setStyleSheet(compact_style)
         primary_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         act_row.addWidget(primary_btn)
 
@@ -190,18 +193,21 @@ class LessonCard(QFrame):
         vocab_btn = QPushButton(t("lessons.action.view_vocab"), self)
         vocab_btn.setIcon(make_icon("list", p.text_primary, 14))
         vocab_btn.setIconSize(icon_size(14))
+        vocab_btn.setStyleSheet(compact_style)
         vocab_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         vocab_btn.clicked.connect(lambda: self.view_vocab.emit(lesson.id))
 
         edit_btn = QPushButton(t("lessons.action.edit"), self)
         edit_btn.setIcon(make_icon("edit", p.text_primary, 14))
         edit_btn.setIconSize(icon_size(14))
+        edit_btn.setStyleSheet(compact_style)
         edit_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         edit_btn.clicked.connect(lambda: self.edit_lesson.emit(lesson.id))
 
         export_btn = QPushButton(t("lessons.action.export_csv"), self)
         export_btn.setIcon(make_icon("download", p.text_primary, 14))
         export_btn.setIconSize(icon_size(14))
+        export_btn.setStyleSheet(compact_style)
         export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         export_btn.clicked.connect(lambda: self.export_csv.emit(lesson.id))
 
@@ -214,6 +220,7 @@ class LessonCard(QFrame):
         reset_btn.setProperty("role", "ghost")
         reset_btn.setIcon(make_icon("refresh", p.text_secondary, 14))
         reset_btn.setIconSize(icon_size(14))
+        reset_btn.setStyleSheet(compact_style)
         reset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         reset_btn.clicked.connect(lambda: self.reset_lesson.emit(lesson.id))
 
@@ -221,6 +228,7 @@ class LessonCard(QFrame):
         del_btn.setProperty("role", "danger")
         del_btn.setIcon(make_icon("trash", p.danger, 14))
         del_btn.setIconSize(icon_size(14))
+        del_btn.setStyleSheet(compact_style)
         del_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         del_btn.clicked.connect(lambda: self.delete_lesson.emit(lesson.id))
 
@@ -331,6 +339,7 @@ class LessonsView(QWidget):
         # Scrollable list of lesson cards
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list_container = QWidget()
         self.list_container.setObjectName("PageContainer")
         self.list_layout = QVBoxLayout(self.list_container)
