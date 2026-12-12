@@ -1,0 +1,1 @@
+"""Internationalization (Polish / English) package."""
