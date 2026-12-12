@@ -199,3 +199,10 @@ $env:PYTHONPATH = "src"
 - 🇬🇧 **[English User Guide](docs/USER_GUIDE_EN.md)**
 - 🛠️ **[Technical Architecture](docs/ARCHITECTURE.md)**
 - 📦 **[Installation & Update Guide](docs/INSTALLATION.md)**
+
+---
+
+## License
+
+Copyright © 2026 JPCON2003 (NoviVoca). **All rights reserved.**  
+NoviVoca is free to download and use for personal, non-commercial learning. Copying, modifying, redistributing, or commercial use of the source code, application name, or official branding without prior written permission is not permitted. See [`LICENSE`](LICENSE) for full terms.
