@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from novivoca.core.container import AppContainer
-from novivoca.i18n.manager import TranslationManager
+from novivoca.i18n.manager import TranslationManager, format_word_count
 from novivoca.models.domain import VocabularyItem
 from novivoca.theme.manager import ThemeManager
 from novivoca.ui.dialogs.confirm_dialog import StyledDialog, show_message_dialog
@@ -170,7 +170,7 @@ class LessonDetailDialog(StyledDialog):
             f"{summary.source_language.display_name(lang)} → "
             f"{summary.target_language.display_name(lang)}"
         )
-        sub_parts = [direction, t("lessons.card.words_count", count=summary.word_count)]
+        sub_parts = [direction, format_word_count(summary.word_count, lang)]
         if summary.header:
             sub_parts.insert(0, summary.header)
         sub_lbl = QLabel("  •  ".join(sub_parts), self)

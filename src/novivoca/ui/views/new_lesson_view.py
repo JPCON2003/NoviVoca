@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QKeyEvent
+from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -42,6 +43,11 @@ from novivoca.i18n.manager import TranslationManager
 from novivoca.models.domain import Language
 from novivoca.theme.manager import ThemeManager
 from novivoca.ui.dialogs.confirm_dialog import show_message_dialog
+from novivoca.ui.dialogs.passing_rules_dialog import (
+    PassingRulesDialog,
+    create_help_icon_button,
+    style_help_icon_button,
+)
 from novivoca.ui.icons import icon_size, make_icon, render_svg_pixmap
 from novivoca.ui.widgets.cards import SectionCard
 from novivoca.ui.widgets.language_selector import LanguageSelector
@@ -218,8 +224,86 @@ class VocabularyEditorTable(QTableWidget):
                         item.setData(Qt.ItemDataRole.BackgroundRole, None)
         self.blockSignals(False)
 
+    def paste_from_clipboard(self) -> int:
+        """Paste tab- or semicolon-separated word pairs from clipboard, respecting the 100-word cap."""
+        cb = QApplication.clipboard()
+        raw = cb.text() if cb is not None else ""
+        if not raw or not raw.strip():
+            return 0
+
+        pairs: list[tuple[str, str]] = []
+        for line in raw.splitlines():
+            clean = line.strip()
+            if not clean:
+                continue
+            if "\t" in line:
+                parts = [p.strip() for p in line.split("\t")]
+            elif ";" in line:
+                parts = [p.strip() for p in line.split(";")]
+            else:
+                continue
+            if len(parts) >= 2 and (parts[0] or parts[1]):
+                # Skip header line if user copied 'no | native language | foreign language'
+                if parts[0].lower() == "no" and len(parts) >= 3 and parts[1].lower() == "native language":
+                    continue
+                if len(parts) >= 3 and parts[0].isdigit():
+                    pairs.append((parts[1], parts[2]))
+                else:
+                    pairs.append((parts[0], parts[1]))
+
+        if not pairs:
+            return 0
+
+        # Fill starting from the first completely empty row (or current row if empty)
+        start_row = self.currentRow()
+        if start_row < 0:
+            start_row = 0
+        else:
+            n_it = self.item(start_row, 1)
+            f_it = self.item(start_row, 2)
+            if (n_it and n_it.text().strip()) or (f_it and f_it.text().strip()):
+                # Find first trailing empty row, or append at end
+                start_row = self.rowCount()
+                for r in range(self.rowCount()):
+                    ni = self.item(r, 1)
+                    fi = self.item(r, 2)
+                    if not (ni and ni.text().strip()) and not (fi and fi.text().strip()):
+                        start_row = r
+                        break
+
+        self.blockSignals(True)
+        inserted = 0
+        for nat, for_ in pairs:
+            if start_row >= MAX_WORDS_PER_LESSON:
+                break
+            if start_row >= self.rowCount():
+                self.insertRow(start_row)
+                no_item = QTableWidgetItem(str(start_row + 1))
+                no_item.setFlags(no_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                no_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.setItem(start_row, 0, no_item)
+                self.setItem(start_row, 1, QTableWidgetItem(""))
+                self.setItem(start_row, 2, QTableWidgetItem(""))
+                self.setRowHeight(start_row, 34)
+            self.item(start_row, 1).setText(nat)
+            self.item(start_row, 2).setText(for_)
+            start_row += 1
+            inserted += 1
+        self._renumber()
+        self.blockSignals(False)
+        self._apply_cell_alignments()
+        self.rows_changed.emit()
+        return inserted
+
     def keyPressEvent(self, event: QKeyEvent) -> None:  # type: ignore[override]
+        if event.matches(QKeySequence.StandardKey.Paste):
+            if self.paste_from_clipboard() > 0:
+                return
         key = event.key()
+        if key == Qt.Key.Key_Delete and self.state() != QAbstractItemView.State.EditingState:
+            if self.currentRow() >= 0 and self.rowCount() > 1:
+                self.remove_selected_row()
+                return
         if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             row = self.currentRow()
             col = self.currentColumn()
@@ -376,13 +460,23 @@ class NewLessonView(QWidget):
         root.setContentsMargins(32, 28, 32, 32)
         root.setSpacing(18)
 
-        # Page header
+        # Page header (unified 4px spacing matching Home/My lessons + '?' Passing Rules icon)
+        title_col = QVBoxLayout()
+        title_col.setSpacing(4)
+        title_line = QHBoxLayout()
+        title_line.setSpacing(6)
         self.title_lbl = QLabel()
         self.title_lbl.setProperty("role", "page_title")
+        self.help_btn = create_help_icon_button(self)
+        self.help_btn.clicked.connect(self._show_passing_rules)
+        title_line.addWidget(self.title_lbl)
+        title_line.addWidget(self.help_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        title_line.addStretch(1)
         self.subtitle_lbl = QLabel()
         self.subtitle_lbl.setProperty("role", "page_subtitle")
-        root.addWidget(self.title_lbl)
-        root.addWidget(self.subtitle_lbl)
+        title_col.addLayout(title_line)
+        title_col.addWidget(self.subtitle_lbl)
+        root.addLayout(title_col)
 
         # Stepper indicator row
         step_row = QHBoxLayout()
@@ -937,8 +1031,13 @@ class NewLessonView(QWidget):
         self.reset_wizard()
         self.lesson_created.emit(summary.id)
 
+    def _show_passing_rules(self) -> None:
+        dlg = PassingRulesDialog(self._i18n, self._theme, self)
+        dlg.exec()
+
     def _apply_theme(self, _palette=None) -> None:
         p = self._theme.palette
+        style_help_icon_button(self.help_btn, self._i18n, self._theme)
         self._update_stepper_styles()
         self.csv_drop_zone.icon_lbl.setPixmap(render_svg_pixmap("upload", p.accent, 30))
         self.s2_add_row_btn.setIcon(make_icon("plus", "#FFFFFF", 14))
@@ -957,6 +1056,7 @@ class NewLessonView(QWidget):
         t = self._i18n.t
         self.title_lbl.setText(t("wizard.title"))
         self.subtitle_lbl.setText(t("wizard.subtitle"))
+        style_help_icon_button(self.help_btn, self._i18n, self._theme)
 
         self._step_pills[0].setText(t("wizard.step1"))
         self._step_pills[1].setText(t("wizard.step2"))

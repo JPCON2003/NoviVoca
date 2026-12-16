@@ -35,6 +35,7 @@ class ExamView(QWidget):
     """Interactive Stage 2 Exam Mode screen with live draft autosave and 5-exam tracker."""
 
     back_requested = Signal()
+    repeat_learning_requested = Signal(int)  # lesson_id (non-destructive repeat after passing)
     activity_ping = Signal()
     progress_updated = Signal()
 
@@ -95,6 +96,10 @@ class ExamView(QWidget):
         self.back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.back_btn.clicked.connect(self._on_back)
 
+        self.filled_lbl = QLabel()
+        self.filled_lbl.setProperty("role", "badge")
+        self.filled_lbl.setProperty("badge", "learning_in_progress")
+
         self.clock_lbl = QLabel("00:00")
         self.clock_lbl.setStyleSheet("font-size: 13.5px; font-weight: 700; padding: 0 8px;")
 
@@ -104,17 +109,21 @@ class ExamView(QWidget):
 
         top_row.addWidget(self.back_btn)
         top_row.addStretch(1)
+        top_row.addWidget(self.filled_lbl)
         top_row.addWidget(self.clock_lbl)
         top_row.addWidget(self.stage_badge)
         root.addLayout(top_row)
 
-        # Lesson Title + Direction
+        # Lesson Title + Direction (unified 4px spacing)
+        title_col = QVBoxLayout()
+        title_col.setSpacing(4)
         self.lesson_title_lbl = QLabel()
         self.lesson_title_lbl.setProperty("role", "page_title")
         self.lesson_dir_lbl = QLabel()
         self.lesson_dir_lbl.setProperty("role", "page_subtitle")
-        root.addWidget(self.lesson_title_lbl)
-        root.addWidget(self.lesson_dir_lbl)
+        title_col.addWidget(self.lesson_title_lbl)
+        title_col.addWidget(self.lesson_dir_lbl)
+        root.addLayout(title_col)
 
         # 5-Exam Tracker Strip Card (Section 18)
         self.tracker_card = QFrame()
@@ -267,11 +276,18 @@ class ExamView(QWidget):
         self.results_table.setColumnWidth(4, 110)
         lay.addWidget(self.results_table)
 
-        # Footer action buttons
+        # Footer action buttons (Passed lesson shows BOTH Repeat lesson + Generate test side by side!)
         act_row = QHBoxLayout()
+        act_row.setSpacing(10)
         self.res_back_btn = QPushButton()
         self.res_back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.res_back_btn.clicked.connect(self._on_back)
+
+        self.repeat_lesson_btn = QPushButton()
+        self.repeat_lesson_btn.setMinimumHeight(42)
+        self.repeat_lesson_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.repeat_lesson_btn.clicked.connect(self._on_repeat_learning)
+        self.repeat_lesson_btn.setVisible(False)
 
         self.next_exam_btn = QPushButton()
         self.next_exam_btn.setProperty("role", "primary")
@@ -281,6 +297,7 @@ class ExamView(QWidget):
 
         act_row.addWidget(self.res_back_btn)
         act_row.addStretch(1)
+        act_row.addWidget(self.repeat_lesson_btn)
         act_row.addWidget(self.next_exam_btn)
         lay.addLayout(act_row)
 
@@ -329,6 +346,8 @@ class ExamView(QWidget):
             item = self.questions_layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()
         self._answer_inputs.clear()
 
@@ -372,16 +391,23 @@ class ExamView(QWidget):
             self.questions_layout.addWidget(row_frame)
             self._answer_inputs.append((q.id, ans_edit))
 
-        # Pressing Enter advances smoothly through questions 1..10
+        # Pressing Enter advances smoothly 1..10; on question 10 focuses Submit button instead of accidental early submit
         for idx, (_qid, edit) in enumerate(self._answer_inputs):
             if idx + 1 < len(self._answer_inputs):
                 next_edit = self._answer_inputs[idx + 1][1]
                 edit.returnPressed.connect(next_edit.setFocus)
             else:
-                edit.returnPressed.connect(self._on_submit_exam)
+                edit.returnPressed.connect(self.submit_btn.setFocus)
+        self._update_filled_counter()
+
+    def _update_filled_counter(self) -> None:
+        total = len(self._answer_inputs)
+        filled = sum(1 for _qid, edit in self._answer_inputs if edit.text().strip())
+        self.filled_lbl.setText(self._i18n.t("exam.filled_counter", filled=filled, total=total))
 
     def _on_draft_edited(self, _text: str) -> None:
         self.activity_ping.emit()
+        self._update_filled_counter()
         self._autosave_timer.start()
 
     def _collect_answers(self) -> dict[int, str]:
@@ -444,6 +470,11 @@ class ExamView(QWidget):
         if self._lesson_id is not None:
             self.load_lesson(self._lesson_id)
 
+    def _on_repeat_learning(self) -> None:
+        if self._lesson_id is not None:
+            self.stop_active_exam_timer()
+            self.repeat_learning_requested.emit(self._lesson_id)
+
     def _on_back(self) -> None:
         self.stop_active_exam_timer()
         self.back_requested.emit()
@@ -452,6 +483,10 @@ class ExamView(QWidget):
         p = self._theme.palette
         self.back_btn.setIcon(make_icon("arrow_left", p.text_secondary, 15))
         self.back_btn.setIconSize(icon_size(15))
+        self.repeat_lesson_btn.setIcon(make_icon("refresh", p.text_primary, 14))
+        self.repeat_lesson_btn.setIconSize(icon_size(14))
+        self.next_exam_btn.setIcon(make_icon("tests", "#FFFFFF", 14))
+        self.next_exam_btn.setIconSize(icon_size(14))
         self.passed_icon.setPixmap(render_svg_pixmap("award", p.success, 44))
         self.res_ok_card.set_value_color(p.success)
         self.res_err_card.set_value_color(p.danger)
@@ -571,16 +606,23 @@ class ExamView(QWidget):
         self.back_btn.setText(t("learn.back_to_lessons"))
         self.instructions_lbl.setText(t("exam.instructions"))
         self.submit_btn.setText(t("exam.submit_btn"))
-        self.next_exam_btn.setText(t("exam.next_btn"))
+        self.repeat_lesson_btn.setText(t("exam.passed.repeat_btn"))
         self.res_back_btn.setText(t("exam.passed.back_btn"))
 
         for _qid, edit in self._answer_inputs:
             edit.setPlaceholderText(t("exam.answer_placeholder"))
 
         if self._lesson is None or self._exam is None:
+            self.next_exam_btn.setText(t("exam.next_btn"))
             return
 
         is_passed = self._lesson.status == STATUS_PASSED
+        self.repeat_lesson_btn.setVisible(is_passed and self._exam.status == "completed")
+        self.next_exam_btn.setText(
+            t("exam.passed.generate_test_btn") if is_passed else t("exam.next_btn")
+        )
+        self.filled_lbl.setVisible(self._exam.status == "in_progress")
+        self._update_filled_counter()
         self.stage_badge.setText(t("exam.practice_badge" if is_passed else "exam.stage_badge"))
         self.lesson_title_lbl.setText(self._lesson.name)
         direction = (

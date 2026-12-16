@@ -1,8 +1,8 @@
-; Inno Setup 6 Installer Script for NoviVoca v1.0.0
-; Builds output\NoviVoca_Setup_v1.0.0.exe
+; Inno Setup 6 Installer Script for NoviVoca v1.1.0
+; Builds output\NoviVoca_Setup_v1.1.0.exe
 
 #define MyAppName "NoviVoca"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "NoviVoca"
 #define MyAppURL "https://github.com/JPCON2003/NoviVoca"
 #define MyAppExeName "NoviVoca.exe"

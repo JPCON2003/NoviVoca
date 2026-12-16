@@ -1,4 +1,4 @@
-# NoviVoca v1.0.0 — Instrukcja użytkowania (Polski)
+# NoviVoca v1.1.0 — Instrukcja użytkowania (Polski)
 
 **NoviVoca — Learn. Practice. Master.** to samodzielna aplikacja desktopowa dla systemu Windows 11, działająca w 100% offline i zaprojektowana do systematycznej nauki słownictwa w dowolnej parze językowej.
 
@@ -6,13 +6,14 @@
 
 ## 1. Nawigacja
 
-Po lewej stronie okna znajduje się panel nawigacyjny z pięcioma zakładkami:
+Po lewej stronie okna znajduje się panel nawigacyjny z sześcioma zakładkami:
 
 - **Start** — podsumowanie Twoich postępów (4 wskaźniki główne, szybkie wznowienie ostatniej aktywnej lekcji, aktywność w bieżącym tygodniu i skuteczność odpowiedzi).
-- **Moje lekcje** — lista wszystkich utworzonych lekcji z wyszukiwarką, filtrami (status, język źródłowy, język docelowy), sortowaniem oraz pełnym zestawem akcji.
-- **Nowa lekcja** — 3-krokowy kreator tworzenia lekcji (ręcznie lub z pliku CSV).
+- **Testy** — szybkie 10-słówkowe testy treningowe: na górze **TEST - Wszystkie słówka** oraz **TEST - Najtrudniejsze słówka**, a poniżej **TEST - (nazwa lekcji)** od najnowszej utworzonej.
+- **Moje lekcje** — lista wszystkich utworzonych lekcji z wyszukiwarką, filtrami (status, język źródłowy, język docelowy), sortowaniem, ikoną pomocy `?` oraz pełnym zestawem akcji (dla zdanych lekcji: obok siebie **Powtórz lekcję** i **Wygeneruj test**).
+- **Nowa lekcja** — 3-krokowy kreator tworzenia lekcji (ręcznie z obsługą `Tab`/`Enter`/`Ctrl+V`/`Delete` lub z pliku CSV) oraz ikona pomocy `?`.
 - **Statystyki** — dashboard analityczny z 15 wskaźnikami, wykresami, rankingiem najtrudniejszych słówek i historią egzaminów.
-- **Ustawienia** — wybór języka interfejsu (Polski / English), domyślnych języków lekcji, motywu (Jasny / Ciemny / Systemowy), dźwięków oraz zarządzanie kopiami zapasowymi.
+- **Ustawienia** — wybór języka interfejsu (Polski / English), domyślnych języków lekcji, motywu (Jasny / Ciemny / Systemowy), dźwięków, kopii zapasowych oraz **automatycznych aktualizacji aplikacji**.
 
 ---
 
@@ -65,9 +66,9 @@ no;native language;foreign language
 
 ## 4. Sprawdzanie odpowiedzi i dodatkowe tłumaczenia
 
-Sprawdzanie odbywa się lokalnie, z zachowaniem znaków diakrytycznych i pisowni:
-- Wielkość liter oraz nadmiarowe spacje są ignorowane.
-- Literówki, brak znaków diakrytycznych i częściowe odpowiedzi nie są akceptowane.
+Sprawdzanie odbywa się lokalnie, z zachowaniem znaków diakrytycznych i wykrywaniem literówek:
+- Wielkość liter (w tym Caps Lock i mieszane wielkie/małe litery), znaki interpunkcyjne (kropki, przecinki, wykrzykniki, pytajniki, apostrofy itp.) oraz nadmiarowe spacje są ignorowane.
+- Literówki, brak znaków diakrytycznych i częściowe odpowiedzi są wykrywane jako błąd.
 - W oknie **Moje lekcje → Słownictwo → Zarządzaj akceptowanymi odpowiedziami** możesz dodać dla wybranego słówka alternatywne poprawne tłumaczenia (np. dla `Nieruchomość`: główne `Property` oraz dodatkowe `real estate`).
 
 ---

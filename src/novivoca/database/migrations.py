@@ -9,7 +9,7 @@ from novivoca.config.constants import DEFAULT_SETTINGS
 from novivoca.core.languages import PREDEFINED_LANGUAGES
 from novivoca.database.connection import Database, utc_now_iso
 
-LATEST_SCHEMA_VERSION = 1
+LATEST_SCHEMA_VERSION = 2
 
 REQUIRED_TABLES: frozenset[str] = frozenset(
     {
@@ -192,8 +192,22 @@ def _migration_v1(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_v2(conn: sqlite3.Connection) -> None:
+    """Add practice_test_state table for persisting zero-overlap draws in Tests tab (v1.1.0)."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS practice_test_state (
+            mode_key TEXT PRIMARY KEY,
+            last_vocab_ids TEXT NOT NULL DEFAULT '[]',
+            updated_at TEXT NOT NULL
+        );
+        """
+    )
+
+
 MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "Initial NoviVoca v1.0.0 schema", _migration_v1),
+    (2, "Add practice_test_state table for Tests tab zero-overlap tracking", _migration_v2),
 ]
 
 

@@ -1,4 +1,11 @@
-"""Local, deterministic answer validation without AI or fuzzy heuristics."""
+"""Local, deterministic answer validation without AI or fuzzy heuristics.
+
+Updated in v1.1.0:
+- Completely case-insensitive (Caps Lock or arbitrary mixed casing accepted)
+- Ignores punctuation marks (., !, ?, :, ;, quotes, apostrophes, hyphens, brackets, etc.)
+- Strictly preserves letters, digits, diacritics (ą, ć, ę, ł, ń, ó, ś, ź, ż, ü, é, ...),
+  and rejects typos or missing/partial words.
+"""
 
 from __future__ import annotations
 
@@ -9,37 +16,56 @@ from typing import Iterable
 from novivoca.core.languages import TURKIC_CASE_CODES
 
 _WHITESPACE_RE = re.compile(r"\s+")
+# Apostrophe-like characters removed without inserting a space (so "don't" == "dont")
+_APOSTROPHES = frozenset({"'", "\u2019", "\u2018", "\u02BC", "`"})
+
+
+def _strip_punctuation(text: str) -> str:
+    """Remove punctuation while keeping letters, combining marks, numbers, and word boundaries."""
+    out: list[str] = []
+    for ch in text:
+        if ch in _APOSTROPHES:
+            continue
+        cat = unicodedata.category(ch)
+        if cat.startswith("P"):
+            # Replace punctuation (periods, commas, dashes, quotes, slashes, etc.) with space
+            # so "Hello,world" and "well-known" match cleanly after whitespace collapsing.
+            out.append(" ")
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def normalize_answer(text: str, language_code: str = "") -> str:
-    """Normalize an answer strictly per NoviVoca specification (Section 19).
+    """Normalize an answer locally for NoviVoca v1.1.0 comparison.
 
     Rules applied:
-    - Unicode NFC normalization (preserves all diacritics and combining characters consistently)
-    - Trim leading and trailing whitespace
-    - Collapse multiple internal whitespace characters into a single space
-    - Case-insensitive comparison where applicable (with Turkish I/ı and İ/i awareness)
+    - Unicode NFC normalization (preserves all diacritics consistently)
+    - Ignore punctuation marks (periods, commas, exclamation/question marks, apostrophes, etc.)
+    - Trim leading/trailing whitespace and collapse multiple internal spaces
+    - Case-insensitive comparison across all cased scripts (with Turkish İ/i and I/ı awareness)
 
     Rules intentionally NOT applied:
     - Does NOT strip diacritics (e.g. 'ż' != 'z', 'ü' != 'u', 'é' != 'e')
-    - Does NOT strip articles, prepositions, or punctuation
     - Does NOT accept typos, partial matches, or unconfigured synonyms
+    - Does NOT strip articles or prepositions
     """
     if not text:
         return ""
     nfc = unicodedata.normalize("NFC", text)
-    collapsed = _WHITESPACE_RE.sub(" ", nfc.strip())
+    no_punct = _strip_punctuation(nfc)
+    collapsed = _WHITESPACE_RE.sub(" ", no_punct.strip())
+
+    # Fallback if text consisted purely of punctuation
+    if not collapsed:
+        collapsed = _WHITESPACE_RE.sub(" ", nfc.strip())
     if not collapsed:
         return ""
 
     if language_code in TURKIC_CASE_CODES:
-        # Handle Turkish dotted/dotless I before lowercasing
         collapsed = collapsed.replace("I", "ı").replace("İ", "i")
         return collapsed.lower()
 
-    # Standard Unicode casefold preserves diacritics while handling case across
-    # Latin, Cyrillic, Greek, etc., and leaves unicameral scripts (Arabic, Hebrew,
-    # CJK, Hindi, Thai, Korean) untouched.
     return collapsed.casefold()
 
 

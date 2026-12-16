@@ -27,16 +27,20 @@ from novivoca.config.constants import (
     STATUS_PASSED,
 )
 from novivoca.core.container import AppContainer
-from novivoca.i18n.manager import TranslationManager, format_iso_date
+from novivoca.i18n.manager import TranslationManager, format_iso_date, format_word_count
 from novivoca.models.domain import LessonSummary
 from novivoca.theme.manager import ThemeManager
 from novivoca.ui.dialogs.confirm_dialog import (
     show_confirm_dialog,
     show_message_dialog,
-    show_repeat_choice_dialog,
 )
 from novivoca.ui.dialogs.lesson_detail_dialog import LessonDetailDialog
 from novivoca.ui.dialogs.lesson_edit_dialog import LessonEditDialog
+from novivoca.ui.dialogs.passing_rules_dialog import (
+    PassingRulesDialog,
+    create_help_icon_button,
+    style_help_icon_button,
+)
 from novivoca.ui.icons import icon_size, make_icon
 from novivoca.ui.widgets.cards import EmptyStateWidget, StatusBadge
 from novivoca.ui.widgets.progress import FiveExamIndicator
@@ -52,6 +56,7 @@ class LessonCard(QFrame):
     export_csv = Signal(int)
     reset_lesson = Signal(int)
     repeat_lesson = Signal(int)
+    generate_test = Signal(int)
     delete_lesson = Signal(int)
 
     def __init__(
@@ -89,7 +94,7 @@ class LessonCard(QFrame):
         if lesson.header:
             meta_parts.append(lesson.header)
         meta_parts.append(direction)
-        meta_parts.append(t("lessons.card.words_count", count=lesson.word_count))
+        meta_parts.append(format_word_count(lesson.word_count, lang))
         meta_lbl = QLabel("  •  ".join(meta_parts), self)
         meta_lbl.setProperty("role", "muted")
 
@@ -167,13 +172,30 @@ class LessonCard(QFrame):
             primary_btn = QPushButton(t("lessons.action.repeat"), self)
             primary_btn.setProperty("role", "primary")
             primary_btn.setIcon(make_icon("refresh", "#FFFFFF", 14))
+            primary_btn.setIconSize(icon_size(14))
+            primary_btn.setStyleSheet(compact_style)
+            primary_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             primary_btn.clicked.connect(lambda: self.repeat_lesson.emit(lesson.id))
+            act_row.addWidget(primary_btn)
+
+            gen_test_btn = QPushButton(t("lessons.action.generate_test"), self)
+            gen_test_btn.setProperty("role", "success")
+            gen_test_btn.setIcon(make_icon("tests", "#FFFFFF", 14))
+            gen_test_btn.setIconSize(icon_size(14))
+            gen_test_btn.setStyleSheet(compact_style)
+            gen_test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            gen_test_btn.clicked.connect(lambda: self.generate_test.emit(lesson.id))
+            act_row.addWidget(gen_test_btn)
         elif lesson.learning_completed and not lesson.is_draft:
             lbl = t("lessons.action.continue_exam") if lesson.has_in_progress_exam else t("lessons.action.start_exam")
             primary_btn = QPushButton(lbl, self)
             primary_btn.setProperty("role", "primary")
             primary_btn.setIcon(make_icon("play", "#FFFFFF", 14))
+            primary_btn.setIconSize(icon_size(14))
+            primary_btn.setStyleSheet(compact_style)
+            primary_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             primary_btn.clicked.connect(lambda: self.start_exam.emit(lesson.id))
+            act_row.addWidget(primary_btn)
         else:
             lbl = (
                 t("lessons.action.continue_learning")
@@ -183,11 +205,11 @@ class LessonCard(QFrame):
             primary_btn = QPushButton(lbl, self)
             primary_btn.setProperty("role", "primary")
             primary_btn.setIcon(make_icon("play", "#FFFFFF", 14))
+            primary_btn.setIconSize(icon_size(14))
+            primary_btn.setStyleSheet(compact_style)
+            primary_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             primary_btn.clicked.connect(lambda: self.start_learning.emit(lesson.id, False))
-        primary_btn.setIconSize(icon_size(14))
-        primary_btn.setStyleSheet(compact_style)
-        primary_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        act_row.addWidget(primary_btn)
+            act_row.addWidget(primary_btn)
 
         # Secondary operations
         vocab_btn = QPushButton(t("lessons.action.view_vocab"), self)
@@ -261,15 +283,22 @@ class LessonsView(QWidget):
         root.setContentsMargins(32, 28, 32, 24)
         root.setSpacing(16)
 
-        # Header
+        # Header with '?' Passing Rules Help Button right beside "My lessons"
         header_row = QHBoxLayout()
         title_col = QVBoxLayout()
         title_col.setSpacing(4)
+        title_line = QHBoxLayout()
+        title_line.setSpacing(6)
         self.title_lbl = QLabel()
         self.title_lbl.setProperty("role", "page_title")
+        self.help_btn = create_help_icon_button(self)
+        self.help_btn.clicked.connect(self._show_passing_rules)
+        title_line.addWidget(self.title_lbl)
+        title_line.addWidget(self.help_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        title_line.addStretch(1)
         self.subtitle_lbl = QLabel()
         self.subtitle_lbl.setProperty("role", "page_subtitle")
-        title_col.addWidget(self.title_lbl)
+        title_col.addLayout(title_line)
         title_col.addWidget(self.subtitle_lbl)
         header_row.addLayout(title_col, 1)
 
@@ -357,7 +386,12 @@ class LessonsView(QWidget):
     def _apply_theme(self, _palette=None) -> None:
         self.new_btn.setIcon(make_icon("plus", "#FFFFFF", 15))
         self.new_btn.setIconSize(icon_size(15))
+        style_help_icon_button(self.help_btn, self._i18n, self._theme)
         self.refresh()
+
+    def _show_passing_rules(self) -> None:
+        dlg = PassingRulesDialog(self._i18n, self._theme, self)
+        dlg.exec()
 
     def _populate_static_combos(self) -> None:
         t = self._i18n.t
@@ -416,6 +450,7 @@ class LessonsView(QWidget):
         t = self._i18n.t
         self.title_lbl.setText(t("lessons.title"))
         self.subtitle_lbl.setText(t("lessons.subtitle"))
+        style_help_icon_button(self.help_btn, self._i18n, self._theme)
         self.new_btn.setText(t("lessons.new_btn"))
         self.search_input.setPlaceholderText(t("lessons.search_placeholder"))
         self.sort_lbl.setText(t("lessons.sort.label"))
@@ -433,6 +468,8 @@ class LessonsView(QWidget):
             item = self.list_layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()
 
         all_lessons = self._container.lesson_repo.list_summaries()
@@ -474,6 +511,7 @@ class LessonsView(QWidget):
             card.export_csv.connect(self._handle_export_csv)
             card.reset_lesson.connect(self._handle_reset_lesson)
             card.repeat_lesson.connect(self._handle_repeat_lesson)
+            card.generate_test.connect(self.start_exam.emit)
             card.delete_lesson.connect(self._handle_delete_lesson)
             self.list_layout.insertWidget(idx, card)
 
@@ -549,24 +587,12 @@ class LessonsView(QWidget):
             self.lessons_changed.emit()
 
     def _handle_repeat_lesson(self, lesson_id: int) -> None:
+        """Start Stage 1 practice directly without revoking Passed status (Generate test is a dedicated sibling button)."""
         summary = self._container.lesson_repo.get_summary(lesson_id)
         if summary is None:
             return
-        t = self._i18n.t
-        choice = show_repeat_choice_dialog(
-            self,
-            self._theme,
-            title=t("lessons.repeat_dialog.title"),
-            body=t("lessons.repeat_dialog.body", name=summary.name),
-            learn_text=t("lessons.repeat_dialog.practice_learning"),
-            exam_text=t("lessons.repeat_dialog.practice_exam"),
-            cancel_text=t("common.cancel"),
-        )
-        if choice == "learning":
-            self._container.learning_engine.start_practice_session(lesson_id)
-            self.start_learning.emit(lesson_id, True)
-        elif choice == "exam":
-            self.start_exam.emit(lesson_id)
+        self._container.learning_engine.start_practice_session(lesson_id)
+        self.start_learning.emit(lesson_id, True)
 
     def _handle_delete_lesson(self, lesson_id: int) -> None:
         summary = self._container.lesson_repo.get_summary(lesson_id)

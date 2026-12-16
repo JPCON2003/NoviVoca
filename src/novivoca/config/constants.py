@@ -36,6 +36,8 @@ SETTING_DEFAULT_FOREIGN_LANG = "default_foreign_language_code"
 SETTING_THEME = "theme"
 SETTING_SOUNDS_ENABLED = "sounds_enabled"
 SETTING_LAST_ACTIVE_LESSON_ID = "last_active_lesson_id"
+SETTING_AUTO_CHECK_UPDATES = "auto_check_updates"
+SETTING_SKIPPED_UPDATE_VERSION = "skipped_update_version"
 
 DEFAULT_SETTINGS: dict[str, str] = {
     SETTING_UI_LANGUAGE: "pl",
@@ -44,6 +46,8 @@ DEFAULT_SETTINGS: dict[str, str] = {
     SETTING_THEME: "system",
     SETTING_SOUNDS_ENABLED: "true",
     SETTING_LAST_ACTIVE_LESSON_ID: "",
+    SETTING_AUTO_CHECK_UPDATES: "true",
+    SETTING_SKIPPED_UPDATE_VERSION: "",
 }
 
 # Active study timer inactivity threshold (seconds)

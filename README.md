@@ -61,12 +61,18 @@ STAGE 1: LEARNING (5/5 per word)  ──►  STAGE 2: EXAM (5 × 10/10 in a row)
 
 ## Screenshots
 
-All screenshots below are direct captures of the running **NoviVoca v1.0.0** desktop application.
+All screenshots below are direct captures of the running **NoviVoca v1.1.0** desktop application.
 
 ### Home Dashboard — Dark Mode (`#080B10`) & Light Mode (Polish UI)
 <p align="center">
   <img src="docs/screenshots/home_dark.png" alt="NoviVoca Home Dashboard — Dark Mode" width="49%" />
   <img src="docs/screenshots/home_light_pl.png" alt="NoviVoca Home Dashboard — Light Mode (Polish)" width="49%" />
+</p>
+
+### Tests Hub (`Testy`) & My Lessons (with `?` Help & Generate Test)
+<p align="center">
+  <img src="docs/screenshots/tests_dark_pl.png" alt="NoviVoca Tests Tab" width="49%" />
+  <img src="docs/screenshots/lessons_dark.png" alt="NoviVoca My Lessons View" width="49%" />
 </p>
 
 ### Stage 1 (Learning Mode) & Stage 2 (Exam Mode)
@@ -75,27 +81,28 @@ All screenshots below are direct captures of the running **NoviVoca v1.0.0** des
   <img src="docs/screenshots/exam_dark.png" alt="NoviVoca Stage 2 Exam Mode" width="49%" />
 </p>
 
-### My Lessons & Analytics Dashboard (Statistics)
+### Analytics Dashboard (Statistics) & CSV Import Wizard
 <p align="center">
-  <img src="docs/screenshots/lessons_dark.png" alt="NoviVoca My Lessons View" width="49%" />
   <img src="docs/screenshots/statistics_dark.png" alt="NoviVoca Statistics Dashboard" width="49%" />
+  <img src="docs/screenshots/wizard_csv_light.png" alt="NoviVoca CSV Import Wizard" width="49%" />
 </p>
 
-### 3-Step Lesson Wizard (CSV Import) & Settings
+### Settings (Language, Themes, Backups & In-App Updates)
 <p align="center">
-  <img src="docs/screenshots/wizard_csv_light.png" alt="NoviVoca CSV Import Wizard" width="49%" />
-  <img src="docs/screenshots/settings_dark_pl.png" alt="NoviVoca Settings View" width="49%" />
+  <img src="docs/screenshots/settings_dark_pl.png" alt="NoviVoca Settings View" width="60%" />
 </p>
 
 ---
 
 ## Key Features
 
+- **Tests Hub (`Testy` / `Tests`):** Dedicated tab for quick 10-word tests across **All words**, **Hardest words**, and every lesson you created (newest first), plus side-by-side **Repeat lesson** and **Generate test** actions for passed lessons.
 - **Any Language Pair:** 40 predefined languages automatically localized in Polish and English, plus an **Other language** custom entry, full Unicode support, and right-to-left (RTL) text direction for Arabic and Hebrew.
 - **Instant Live Bilingual UI:** Switch between **Polish** (default) and **English** instantly without restarting.
 - **Official Visual Identity & Themes:** Light (`#FFFFFF`), Dark (`#080B10`, measured directly from the official dark NoviVoca logotype), and Windows System Default with native Windows 11 DWM titlebar integration.
-- **Manual Entry & Strict CSV Import/Export:** Keyboard-driven table (`Tab`/`Enter`), drag-and-drop CSV import with exact row-level error reporting, duplicate highlighting without silent deletion, 100-word cap without silent truncation, and spreadsheet formula-safe CSV export.
-- **Local Strict Answer Checking + Custom Alternatives:** Case- and whitespace-normalized local matching that preserves diacritics and spelling rules, with optional per-word alternative accepted translations stored separately in SQLite.
+- **Manual Entry, Clipboard Paste & Strict CSV Import/Export:** Keyboard-driven table (`Tab`/`Enter`/`Ctrl+V`/`Delete`), drag-and-drop CSV import with exact row-level error reporting, duplicate highlighting without silent deletion, 100-word cap without silent truncation, and spreadsheet formula-safe CSV export.
+- **Local Answer Checking + Custom Alternatives:** Completely case- and punctuation-insensitive local matching (`SHARES!`, `sHaReS.`, `don't`/`dont`) that preserves diacritics and strictly rejects typos, with optional per-word alternative accepted translations stored separately in SQLite.
+- **In-App Update Notifications & Verified Updates:** Optional background check against GitHub Releases (toggleable in Settings, silent offline), automatic pre-update SQLite backup, and SHA-256 verified installer download directly from the app.
 - **Crash-Safe Automatic Saving:** Every learning answer, exam draft answer, exam streak, and active study second is stored atomically in SQLite (`WAL` mode). Restarting mid-lesson or mid-exam resumes at the exact same spot.
 - **Full Analytics Dashboard:** 15 real KPI metrics, 4 interactive vector charts, hardest words ranking (never merging identical spellings across different lessons/languages), historical exam inspector, and filters by date range, lesson, language, and stage.
 - **Verified Backup & Restore:** One-click SQLite online backup and integrity-checked restore with automatic pre-restore safety snapshot.
@@ -112,11 +119,11 @@ All screenshots below are direct captures of the running **NoviVoca v1.0.0** des
 
 ## Installation
 
-1. Download **`NoviVoca_Setup_v1.0.0.exe`** from the [GitHub Releases](https://github.com/JPCON2003/NoviVoca/releases) page.
+1. Download **`NoviVoca_Setup_v1.1.0.exe`** from the [GitHub Releases](https://github.com/JPCON2003/NoviVoca/releases) page.
 2. Run the installer and choose your installation folder (per-user installation does not require administrator privileges).
 3. Launch **NoviVoca** from the Start Menu or Desktop shortcut.
 
-> **Note on Windows SmartScreen:** `NoviVoca_Setup_v1.0.0.exe` is currently an unsigned open-source build. Windows Defender SmartScreen may show an unrecognized publisher warning on first launch. You can verify the source code and build the installer yourself from this repository using the instructions below.
+> **Note on Windows SmartScreen:** `NoviVoca_Setup_v1.1.0.exe` is currently an unsigned build. Windows Defender SmartScreen may show an unrecognized publisher warning on first launch. You can verify the SHA-256 checksum via `SHA256SUMS.txt` or build the installer yourself from this repository using the instructions below.
 
 For full installation, upgrade, and uninstallation details (in English and Polish), see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
@@ -164,7 +171,7 @@ $env:PYTHONPATH = "src"
 # 5. Build standalone Windows executable (PyInstaller)
 .venv\Scripts\python.exe scripts\build_exe.py
 
-# 6. Build Windows Installer (output\NoviVoca_Setup_v1.0.0.exe)
+# 6. Build Windows Installer (output\NoviVoca_Setup_v1.1.0.exe + SHA256SUMS.txt)
 .venv\Scripts\python.exe scripts\build_installer.py
 ```
 

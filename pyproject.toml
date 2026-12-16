@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novivoca"
-version = "1.0.0"
+version = "1.1.0"
 description = "NoviVoca — Learn. Practice. Master. Offline desktop vocabulary trainer using the 5+5 mastery system."
 readme = "README.md"
 requires-python = ">=3.11"

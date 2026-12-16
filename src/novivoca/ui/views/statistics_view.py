@@ -71,13 +71,16 @@ class StatisticsView(QWidget):
         root.setContentsMargins(32, 28, 32, 32)
         root.setSpacing(20)
 
-        # Page Header
+        # Page Header (unified 4px spacing)
+        title_col = QVBoxLayout()
+        title_col.setSpacing(4)
         self.title_lbl = QLabel()
         self.title_lbl.setProperty("role", "page_title")
         self.subtitle_lbl = QLabel()
         self.subtitle_lbl.setProperty("role", "page_subtitle")
-        root.addWidget(self.title_lbl)
-        root.addWidget(self.subtitle_lbl)
+        title_col.addWidget(self.title_lbl)
+        title_col.addWidget(self.subtitle_lbl)
+        root.addLayout(title_col)
 
         # Filter Bar Card
         filter_card = QFrame()
@@ -383,6 +386,8 @@ class StatisticsView(QWidget):
         elif period == "custom":
             date_from = self.from_date.date().toString("yyyy-MM-dd")
             date_to = self.to_date.date().toString("yyyy-MM-dd")
+            if date_from > date_to:
+                date_from, date_to = date_to, date_from
 
         return StatsFilter(
             date_from=date_from,

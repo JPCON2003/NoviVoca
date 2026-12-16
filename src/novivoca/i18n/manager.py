@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from PySide6.QtCore import QObject, Signal
 
 from novivoca.config.constants import SETTING_UI_LANGUAGE
@@ -13,6 +15,21 @@ _CATALOGS: dict[str, dict[str, str]] = {
     "pl": TRANSLATIONS_PL,
     "en": TRANSLATIONS_EN,
 }
+
+
+def format_word_count(count: int, lang: str = "pl") -> str:
+    """Format vocabulary count with proper Polish or English pluralization."""
+    n = abs(int(count))
+    if lang == "pl":
+        if n == 1:
+            unit = "słówko"
+        elif 2 <= (n % 10) <= 4 and not (12 <= (n % 100) <= 14):
+            unit = "słówka"
+        else:
+            unit = "słówek"
+        return f"{count} {unit}"
+    unit = "word" if n == 1 else "words"
+    return f"{count} {unit}"
 
 
 def format_duration(seconds: int, lang: str = "pl") -> str:
@@ -31,12 +48,23 @@ def format_duration(seconds: int, lang: str = "pl") -> str:
 
 
 def format_iso_date(iso_str: str | None) -> str:
-    """Format UTC ISO timestamp cleanly for table/card display (YYYY-MM-DD HH:MM)."""
+    """Convert UTC ISO timestamp to user's local timezone for display (YYYY-MM-DD HH:MM)."""
     if not iso_str:
         return "—"
-    if len(iso_str) >= 16:
-        return f"{iso_str[:10]} {iso_str[11:16]}"
-    return iso_str[:10]
+    raw = iso_str.strip()
+    try:
+        if raw.endswith("Z"):
+            dt = datetime.strptime(raw, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            local_dt = dt.astimezone()
+            return local_dt.strftime("%Y-%m-%d %H:%M")
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is not None:
+            return dt.astimezone().strftime("%Y-%m-%d %H:%M")
+        return dt.strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        if len(raw) >= 16:
+            return f"{raw[:10]} {raw[11:16]}"
+        return raw[:10]
 
 
 class TranslationManager(QObject):

@@ -220,3 +220,56 @@ class HomeSnapshot:
     overall_accuracy_percent: float
     total_answers: int
     weekly_daily_study: list[DailyStudyPoint]
+
+
+@dataclass
+class PracticeTestQuestion:
+    question_order: int
+    vocabulary_id: int
+    lesson_id: int
+    lesson_name: str
+    source_language: Language
+    target_language: Language
+    prompt_text: str
+    expected_text: str
+    accepted_alternatives: list[str] = field(default_factory=list)
+    user_answer: str = ""
+    is_correct: Optional[bool] = None
+
+
+@dataclass
+class PracticeTestRecord:
+    mode_key: str  # 'all_words' | 'hardest_words' | 'lesson:<id>'
+    mode_kind: str  # 'all_words' | 'hardest_words' | 'lesson'
+    lesson_id: Optional[int]
+    lesson_name: Optional[str]
+    questions: list[PracticeTestQuestion] = field(default_factory=list)
+    duration_seconds: int = 0
+    correct_count: int = 0
+    wrong_count: int = 0
+    score_percent: float = 0.0
+    is_graded: bool = False
+    hardest_mistaken_count: int = 0
+    hardest_supplemented: bool = False
+
+
+@dataclass(frozen=True)
+class UpdateInfo:
+    current_version: str
+    latest_version: str
+    tag_name: str
+    release_name: str
+    release_notes: str
+    release_url: str
+    installer_name: str = ""
+    installer_url: str = ""
+    installer_size: int = 0
+    checksums_url: str = ""
+    published_at: str = ""
+
+
+@dataclass(frozen=True)
+class UpdateCheckResult:
+    status: str  # 'update_available' | 'up_to_date' | 'offline' | 'error'
+    info: Optional[UpdateInfo] = None
+    error_detail: str = ""

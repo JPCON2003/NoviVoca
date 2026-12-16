@@ -1,4 +1,4 @@
-# NoviVoca v1.0.0 — User Guide (English)
+# NoviVoca v1.1.0 — User Guide (English)
 
 **NoviVoca — Learn. Practice. Master.** is a standalone, 100% offline Windows 11 desktop application for systematic vocabulary mastery in any language pair.
 
@@ -6,13 +6,14 @@
 
 ## 1. Main Navigation
 
-The left sidebar contains five core views:
+The left sidebar contains six views:
 
 - **Home** — overview of your progress (4 KPIs, resume your last active lesson, weekly study time & accuracy bar chart).
-- **My lessons** — manage all lessons with instant search, status & language filters, 6 sort options, vocabulary inspection, editing, CSV export, reset, repeat, and delete.
-- **New lesson** — 3-step lesson creation wizard supporting manual entry and strict CSV import.
+- **Tests** — quick 10-word randomized tests: **TEST - All words** at the top, **TEST - Hardest words** second, followed chronologically by **TEST - (lesson name)** for every lesson you created.
+- **My lessons** — manage all lessons with search, status & language filters, sorting, `?` passing-rules help, and side-by-side **Repeat lesson** and **Generate test** actions on passed lessons.
+- **New lesson** — 3-step lesson creation wizard supporting manual entry (`Tab`/`Enter`/`Ctrl+V`/`Delete`), strict CSV import, and `?` passing-rules help.
 - **Statistics** — analytics dashboard with 15 KPI metrics, 4 interactive charts, hardest words ranking, exam history detail viewer, and comprehensive filters.
-- **Settings** — live Polish/English language switch, default lesson languages, Light/Dark/System theme, optional sounds, and verified SQLite backup/restore.
+- **Settings** — live Polish/English language switch, default lesson languages, Light/Dark/System theme, optional sounds, verified SQLite backup/restore, and in-app update notifications & downloads.
 
 ---
 
@@ -46,7 +47,7 @@ The left sidebar contains five core views:
 
 ## 4. Answer Checking & Optional Accepted Answers
 
-Answers are checked locally: case and redundant spaces are ignored while diacritics and exact spelling are enforced (no typo guessing or article stripping). You can configure additional accepted translations for any word under **My lessons → Vocabulary → Manage accepted answers** without modifying CSV structure.
+Answers are checked locally: letter casing (including Caps Lock / mixed case), punctuation marks (periods, commas, exclamation/question marks, apostrophes, etc.), and redundant spaces are ignored, while diacritics and spelling are enforced so typos are caught reliably. You can configure additional accepted translations for any word under **My lessons → Vocabulary → Manage accepted answers** without modifying CSV structure.
 
 ---
 

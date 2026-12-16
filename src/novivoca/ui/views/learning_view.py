@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFrame,
@@ -50,6 +52,7 @@ class LearningView(QWidget):
         self._practice_mode = False
         self._state: LearningState | None = None
         self._last_feedback: LearningSubmitResult | None = None
+        self._last_submit_ts: float = 0.0
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -85,7 +88,7 @@ class LearningView(QWidget):
         root.addLayout(top_row)
 
         title_col = QVBoxLayout()
-        title_col.setSpacing(2)
+        title_col.setSpacing(4)
         self.lesson_title_lbl = QLabel()
         self.lesson_title_lbl.setProperty("role", "page_title")
         self.lesson_dir_lbl = QLabel()
@@ -184,19 +187,32 @@ class LearningView(QWidget):
         self.check_btn.setProperty("role", "primary")
         self.check_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.check_btn.setMinimumHeight(46)
-        self.check_btn.setMinimumWidth(160)
+        self.check_btn.setMinimumWidth(150)
         self.check_btn.clicked.connect(self._on_submit)
+
+        self.dont_know_btn = QPushButton()
+        self.dont_know_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.dont_know_btn.setMinimumHeight(46)
+        self.dont_know_btn.clicked.connect(self._on_dont_know)
 
         input_row.addStretch(1)
         input_row.addWidget(self.answer_input, 2)
         input_row.addWidget(self.check_btn)
+        input_row.addWidget(self.dont_know_btn)
         input_row.addStretch(1)
+
+        self.empty_hint_lbl = QLabel()
+        self.empty_hint_lbl.setProperty("role", "muted")
+        self.empty_hint_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_hint_lbl.setWordWrap(True)
+        self.empty_hint_lbl.setVisible(False)
 
         pc_l.addWidget(self.prompt_caption_lbl)
         pc_l.addWidget(self.word_lbl)
         pc_l.addLayout(dots_row)
         pc_l.addSpacing(12)
         pc_l.addLayout(input_row)
+        pc_l.addWidget(self.empty_hint_lbl)
         lay.addWidget(prompt_card)
         lay.addStretch(1)
 
@@ -258,7 +274,9 @@ class LearningView(QWidget):
         self._lesson_id = lesson_id
         self._practice_mode = practice_mode
         self._last_feedback = None
+        self._last_submit_ts = 0.0
         self.feedback_banner.setVisible(False)
+        self.empty_hint_lbl.setVisible(False)
         self._container.lesson_repo.touch_opened(lesson_id)
         self._state = self._container.learning_engine.get_state(lesson_id, practice_mode=practice_mode)
         self._refresh_ui()
@@ -269,8 +287,29 @@ class LearningView(QWidget):
     def _on_submit(self) -> None:
         if self._lesson_id is None or self._state is None or self._state.learning_completed:
             return
-        self.activity_ping.emit()
+        now_ts = time.monotonic()
+        # Guard against accidental rapid double-Enter tap (< 350 ms)
+        if now_ts - self._last_submit_ts < 0.35 and not self.answer_input.text().strip():
+            return
         user_text = self.answer_input.text()
+        if not user_text.strip():
+            # Prevent accidental empty Enter from resetting a word streak (use explicit "Don't know" button instead)
+            self.empty_hint_lbl.setText(self._i18n.t("learn.empty_hint"))
+            self.empty_hint_lbl.setVisible(True)
+            self.answer_input.setFocus()
+            return
+        self._submit_value(user_text)
+
+    def _on_dont_know(self) -> None:
+        if self._lesson_id is None or self._state is None or self._state.learning_completed:
+            return
+        self._submit_value("")
+
+    def _submit_value(self, user_text: str) -> None:
+        assert self._lesson_id is not None
+        self._last_submit_ts = time.monotonic()
+        self.empty_hint_lbl.setVisible(False)
+        self.activity_ping.emit()
 
         result = self._container.learning_engine.submit_answer(
             self._lesson_id,
@@ -361,6 +400,9 @@ class LearningView(QWidget):
         self.prompt_caption_lbl.setText(t("learn.prompt_label"))
         self.answer_input.setPlaceholderText(t("learn.input_placeholder"))
         self.check_btn.setText(t("learn.check_btn"))
+        self.dont_know_btn.setText(t("learn.dont_know_btn"))
+        if self.empty_hint_lbl.isVisible():
+            self.empty_hint_lbl.setText(t("learn.empty_hint"))
         self.comp_exam_btn.setText(t("learn.complete.start_exam_btn"))
         self.comp_back_btn.setText(t("learn.complete.back_btn"))
 

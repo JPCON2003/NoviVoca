@@ -49,6 +49,11 @@ def test_remigration_preserves_existing_user_data(tmp_path: Path) -> None:
     assert run_migrations(c2.db) == LATEST_SCHEMA_VERSION
     assert c2.settings_repo.get("ui_language") == "en"
     assert c2.settings_repo.get("theme") == "dark"
+    assert c2.settings_repo.get("auto_check_updates") == "true"
     loaded = c2.lesson_repo.get_summary(ls.id)
     assert loaded is not None and loaded.name == "Persisted"
+    row = c2.db.fetchone(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='practice_test_state';"
+    )
+    assert row is not None
     c2.close()

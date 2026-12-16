@@ -187,7 +187,13 @@ def main() -> None:
         win.switch_tab(win.TAB_HOME)
         grab("home_light_pl.png")
 
-        # 3. My Lessons (Dark, English)
+        # 2b. Tests tab (Dark #080B10, Polish — showing TEST - Wszystkie słówka, Najtrudniejsze, and lessons)
+        tm.set_mode("dark")
+        i18n.set_language("pl")
+        win.switch_tab(win.TAB_TESTS)
+        grab("tests_dark_pl.png")
+
+        # 3. My Lessons (Dark, English — showing '?' help icon and side-by-side Repeat + Generate test on Passed card)
         tm.set_mode("dark")
         i18n.set_language("en")
         win.switch_tab(win.TAB_LESSONS)

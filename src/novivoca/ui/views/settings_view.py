@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from novivoca import APP_NAME, APP_SLOGAN, APP_VERSION_TAG, REPO_URL
 from novivoca.config.constants import (
+    SETTING_AUTO_CHECK_UPDATES,
     SETTING_DEFAULT_FOREIGN_LANG,
     SETTING_DEFAULT_NATIVE_LANG,
     SETTING_SOUNDS_ENABLED,
@@ -28,6 +29,7 @@ from novivoca.config.constants import (
 from novivoca.config.paths import get_branding_dir
 from novivoca.core.container import AppContainer
 from novivoca.i18n.manager import TranslationManager
+from novivoca.models.domain import UpdateCheckResult, UpdateInfo
 from novivoca.theme.manager import ThemeManager
 from novivoca.ui.dialogs.confirm_dialog import show_confirm_dialog, show_message_dialog
 from novivoca.ui.icons import icon_size, make_icon, render_svg_pixmap
@@ -39,6 +41,8 @@ class SettingsView(QWidget):
     """Tab 5: Application Settings & Backup/Restore."""
 
     database_restored = Signal()
+    check_updates_requested = Signal()
+    open_update_dialog_requested = Signal()
 
     def __init__(
         self,
@@ -51,6 +55,8 @@ class SettingsView(QWidget):
         self._container = container
         self._i18n = i18n
         self._theme = theme_manager
+        self._last_update_result: UpdateCheckResult | None = None
+        self._checking_updates = False
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -68,13 +74,16 @@ class SettingsView(QWidget):
         root.setContentsMargins(32, 28, 32, 32)
         root.setSpacing(18)
 
-        # Header
+        # Header (unified 4px spacing)
+        title_col = QVBoxLayout()
+        title_col.setSpacing(4)
         self.title_lbl = QLabel()
         self.title_lbl.setProperty("role", "page_title")
         self.subtitle_lbl = QLabel()
         self.subtitle_lbl.setProperty("role", "page_subtitle")
-        root.addWidget(self.title_lbl)
-        root.addWidget(self.subtitle_lbl)
+        title_col.addWidget(self.title_lbl)
+        title_col.addWidget(self.subtitle_lbl)
+        root.addLayout(title_col)
 
         # Section 1: UI Language & Default Lesson Languages
         self.lang_card = SectionCard()
@@ -231,7 +240,42 @@ class SettingsView(QWidget):
         self.data_card.body_layout.addLayout(data_btns)
         root.addWidget(self.data_card)
 
-        # Section 5: About Application
+        # Section 5: Updates (v1.1.0)
+        self.updates_card = SectionCard()
+        upd_top = QHBoxLayout()
+        upd_info = QVBoxLayout()
+        upd_info.setSpacing(3)
+        self.upd_current_lbl = QLabel()
+        self.upd_current_lbl.setStyleSheet("font-weight: 600;")
+        self.upd_status_lbl = QLabel()
+        self.upd_status_lbl.setProperty("role", "muted")
+        self.upd_status_lbl.setWordWrap(True)
+        upd_info.addWidget(self.upd_current_lbl)
+        upd_info.addWidget(self.upd_status_lbl)
+
+        self.check_upd_btn = QPushButton()
+        self.check_upd_btn.setProperty("role", "primary")
+        self.check_upd_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.check_upd_btn.clicked.connect(self.check_updates_requested.emit)
+
+        self.view_upd_btn = QPushButton()
+        self.view_upd_btn.setProperty("role", "success")
+        self.view_upd_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.view_upd_btn.clicked.connect(self.open_update_dialog_requested.emit)
+        self.view_upd_btn.setVisible(False)
+
+        upd_top.addLayout(upd_info, 1)
+        upd_top.addWidget(self.view_upd_btn)
+        upd_top.addWidget(self.check_upd_btn)
+        self.updates_card.body_layout.addLayout(upd_top)
+
+        self.auto_upd_chk = QCheckBox()
+        self.auto_upd_chk.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.auto_upd_chk.toggled.connect(self._on_auto_update_toggled)
+        self.updates_card.body_layout.addWidget(self.auto_upd_chk)
+        root.addWidget(self.updates_card)
+
+        # Section 6: About Application
         self.about_card = SectionCard()
         about_top = QHBoxLayout()
         about_top.setSpacing(20)
@@ -284,6 +328,9 @@ class SettingsView(QWidget):
         self.sound_chk.blockSignals(True)
         self.sound_chk.setChecked(sr.get_bool(SETTING_SOUNDS_ENABLED, default=True))
         self.sound_chk.blockSignals(False)
+        self.auto_upd_chk.blockSignals(True)
+        self.auto_upd_chk.setChecked(sr.get_bool(SETTING_AUTO_CHECK_UPDATES, default=True))
+        self.auto_upd_chk.blockSignals(False)
         self._update_segmented_states()
 
     def _update_segmented_states(self) -> None:
@@ -343,6 +390,51 @@ class SettingsView(QWidget):
         self._container.settings_repo.set(SETTING_SOUNDS_ENABLED, "true" if checked else "false")
         if checked:
             self._container.sound_service.play_correct()
+
+    def _on_auto_update_toggled(self, checked: bool) -> None:
+        self._container.settings_repo.set(SETTING_AUTO_CHECK_UPDATES, "true" if checked else "false")
+
+    def set_update_checking(self, checking: bool) -> None:
+        self._checking_updates = checking
+        self.check_upd_btn.setEnabled(not checking)
+        self._refresh_update_status_labels()
+
+    def set_update_result(self, result: UpdateCheckResult) -> None:
+        self._checking_updates = False
+        self._last_update_result = result
+        self.check_upd_btn.setEnabled(True)
+        self._refresh_update_status_labels()
+
+    def _refresh_update_status_labels(self) -> None:
+        t = self._i18n.t
+        p = self._theme.palette
+        self.upd_current_lbl.setText(t("settings.updates.current", version=APP_VERSION_TAG))
+        if self._checking_updates:
+            self.upd_status_lbl.setStyleSheet("")
+            self.upd_status_lbl.setText(t("settings.updates.checking"))
+            self.view_upd_btn.setVisible(False)
+            return
+        res = self._last_update_result
+        if res is None:
+            self.upd_status_lbl.setStyleSheet("")
+            self.upd_status_lbl.setText("")
+            self.view_upd_btn.setVisible(False)
+        elif res.status == "update_available" and res.info is not None:
+            self.upd_status_lbl.setStyleSheet(f"color: {p.success}; font-weight: 600;")
+            self.upd_status_lbl.setText(t("settings.updates.available", version=res.info.tag_name))
+            self.view_upd_btn.setVisible(True)
+        elif res.status == "up_to_date":
+            self.upd_status_lbl.setStyleSheet(f"color: {p.success};")
+            self.upd_status_lbl.setText(t("settings.updates.up_to_date", version=APP_VERSION_TAG))
+            self.view_upd_btn.setVisible(False)
+        elif res.status == "offline":
+            self.upd_status_lbl.setStyleSheet("")
+            self.upd_status_lbl.setText(t("settings.updates.offline"))
+            self.view_upd_btn.setVisible(False)
+        else:
+            self.upd_status_lbl.setStyleSheet(f"color: {p.danger};")
+            self.upd_status_lbl.setText(t("settings.updates.error", detail=res.error_detail))
+            self.view_upd_btn.setVisible(False)
 
     def _create_backup(self) -> None:
         t = self._i18n.t
@@ -439,6 +531,11 @@ class SettingsView(QWidget):
         self.restore_btn.setIconSize(icon_size(14))
         self.open_folder_btn.setIcon(make_icon("folder", p.text_secondary, 14))
         self.open_folder_btn.setIconSize(icon_size(14))
+        self.check_upd_btn.setIcon(make_icon("refresh", "#FFFFFF", 14))
+        self.check_upd_btn.setIconSize(icon_size(14))
+        self.view_upd_btn.setIcon(make_icon("sparkles", "#FFFFFF", 14))
+        self.view_upd_btn.setIconSize(icon_size(14))
+        self._refresh_update_status_labels()
 
         link_color = p.accent_light if p.is_dark else p.accent
         self.about_repo_link.setText(
@@ -482,6 +579,12 @@ class SettingsView(QWidget):
         self.backup_btn.setText(t("settings.data.backup_btn"))
         self.restore_btn.setText(t("settings.data.restore_btn"))
         self.open_folder_btn.setText(t("settings.data.open_folder_btn"))
+
+        self.updates_card.set_title(t("settings.sec.updates"))
+        self.check_upd_btn.setText(t("settings.updates.check_btn"))
+        self.view_upd_btn.setText(t("settings.updates.open_dialog_btn"))
+        self.auto_upd_chk.setText(t("settings.updates.auto_check"))
+        self._refresh_update_status_labels()
 
         self.about_card.set_title(t("settings.sec.about"))
         self.about_desc_lbl.setText(t("settings.about.desc"))

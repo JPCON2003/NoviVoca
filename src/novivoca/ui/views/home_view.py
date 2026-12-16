@@ -21,7 +21,7 @@ from novivoca.config.constants import (
     STATUS_PASSED,
 )
 from novivoca.core.container import AppContainer
-from novivoca.i18n.manager import TranslationManager, format_duration
+from novivoca.i18n.manager import TranslationManager, format_duration, format_word_count
 from novivoca.models.domain import LessonSummary
 from novivoca.theme.manager import ThemeManager
 from novivoca.ui.icons import icon_size, make_icon
@@ -187,11 +187,18 @@ class HomeView(QWidget):
         self.continue_card.body_layout.addLayout(prog_row)
 
         action_row = QHBoxLayout()
+        action_row.setSpacing(10)
         action_row.addStretch(1)
+        self.cont_secondary_btn = QPushButton()
+        self.cont_secondary_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.cont_secondary_btn.clicked.connect(self._on_generate_test_clicked)
+        self.cont_secondary_btn.setVisible(False)
+
         self.cont_action_btn = QPushButton()
         self.cont_action_btn.setProperty("role", "primary")
         self.cont_action_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cont_action_btn.clicked.connect(self._on_continue_clicked)
+        action_row.addWidget(self.cont_secondary_btn)
         action_row.addWidget(self.cont_action_btn)
         self.continue_card.body_layout.addLayout(action_row)
 
@@ -205,6 +212,8 @@ class HomeView(QWidget):
         self.all_lessons_btn.setIconSize(icon_size(15))
         self.cont_action_btn.setIcon(make_icon("play", "#FFFFFF", 15))
         self.cont_action_btn.setIconSize(icon_size(15))
+        self.cont_secondary_btn.setIcon(make_icon("tests", p.text_primary, 15))
+        self.cont_secondary_btn.setIconSize(icon_size(15))
         self.empty_state.set_content(
             self._i18n.t("home.empty.title"),
             self._i18n.t("home.empty.desc"),
@@ -237,7 +246,7 @@ class HomeView(QWidget):
             self.cont_name_lbl.setText(ls.name)
 
             direction = f"{ls.source_language.display_name(lang)} → {ls.target_language.display_name(lang)}"
-            words_str = t("lessons.card.words_count", count=ls.word_count)
+            words_str = format_word_count(ls.word_count, lang)
             stage_key = {
                 STATUS_NOT_STARTED: "home.continue.stage_not_started",
                 STATUS_LEARNING: "home.continue.stage_learning",
@@ -269,14 +278,20 @@ class HomeView(QWidget):
 
             if ls.is_draft:
                 self.cont_action_btn.setText(t("home.continue.btn_edit_draft"))
+                self.cont_secondary_btn.setVisible(False)
             elif ls.status == STATUS_PASSED:
                 self.cont_action_btn.setText(t("home.continue.btn_repeat"))
+                self.cont_secondary_btn.setText(t("home.continue.btn_generate_test"))
+                self.cont_secondary_btn.setVisible(True)
             elif ls.learning_completed:
                 self.cont_action_btn.setText(t("home.continue.btn_exam"))
+                self.cont_secondary_btn.setVisible(False)
             elif ls.status == STATUS_LEARNING:
                 self.cont_action_btn.setText(t("home.continue.btn_learn"))
+                self.cont_secondary_btn.setVisible(False)
             else:
                 self.cont_action_btn.setText(t("home.continue.btn_start_learn"))
+                self.cont_secondary_btn.setVisible(False)
         else:
             self.continue_card.setVisible(False)
             self.empty_state.setVisible(True)
@@ -329,9 +344,13 @@ class HomeView(QWidget):
         if ls.is_draft:
             self.edit_lesson_requested.emit(ls.id)
         elif ls.status == STATUS_PASSED:
-            # Let MainWindow handle repeat choice cleanly
+            # Start non-destructive learning repeat directly (Generate test has its own dedicated button)
             self.continue_learning.emit(ls.id, True)
         elif ls.learning_completed:
             self.continue_exam.emit(ls.id)
         else:
             self.continue_learning.emit(ls.id, False)
+
+    def _on_generate_test_clicked(self) -> None:
+        if self._active_lesson is not None:
+            self.continue_exam.emit(self._active_lesson.id)

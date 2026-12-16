@@ -9,8 +9,10 @@ from novivoca.core.backup_service import BackupService
 from novivoca.core.exam_engine import ExamEngine
 from novivoca.core.learning_engine import LearningEngine
 from novivoca.core.lesson_service import LessonService
+from novivoca.core.practice_test_engine import PracticeTestEngine
 from novivoca.core.sound_service import SoundService
 from novivoca.core.stats_service import StatsService
+from novivoca.core.update_service import UpdateService
 from novivoca.database.connection import Database
 from novivoca.database.migrations import run_migrations
 from novivoca.database.repositories import (
@@ -35,8 +37,10 @@ class AppContainer:
         self.lesson_service = LessonService(self.db, self.lesson_repo, self.language_repo)
         self.learning_engine = LearningEngine(self.db, self.lesson_repo)
         self.exam_engine = ExamEngine(self.db, self.lesson_repo)
+        self.practice_test_engine = PracticeTestEngine(self.db, self.lesson_repo)
         self.stats_service = StatsService(self.db, self.lesson_repo, self.settings_repo)
         self.backup_service = BackupService(self.db)
+        self.update_service = UpdateService(self.backup_service)
         self.sound_service = SoundService(self.settings_repo)
 
     def close(self) -> None:

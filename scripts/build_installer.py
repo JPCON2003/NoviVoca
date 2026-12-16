@@ -1,7 +1,8 @@
-"""Compile the Inno Setup 6 Windows installer (output/NoviVoca_Setup_v1.0.0.exe)."""
+"""Compile the Inno Setup 6 Windows installer and generate SHA256SUMS.txt."""
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -9,6 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from novivoca import __version__
 
 
 def find_iscc() -> Path | None:
@@ -24,6 +28,20 @@ def find_iscc() -> Path | None:
         if p.exists():
             return p
     return None
+
+
+def write_sha256sums(installer_path: Path) -> tuple[Path, str]:
+    h = hashlib.sha256()
+    with installer_path.open("rb") as fh:
+        while True:
+            chunk = fh.read(1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+    digest = h.hexdigest().lower()
+    sums_file = installer_path.parent / "SHA256SUMS.txt"
+    sums_file.write_text(f"{digest}  {installer_path.name}\n", encoding="utf-8")
+    return sums_file, digest
 
 
 def main() -> int:
@@ -44,13 +62,15 @@ def main() -> int:
     if res.returncode != 0:
         return res.returncode
 
-    installer_exe = ROOT / "output" / "NoviVoca_Setup_v1.0.0.exe"
+    installer_exe = ROOT / "output" / f"NoviVoca_Setup_v{__version__}.exe"
     if not installer_exe.exists():
         print("ERROR: Installer not produced at:", installer_exe)
         return 1
 
+    sums_file, digest = write_sha256sums(installer_exe)
     size_mb = installer_exe.stat().st_size / (1024 * 1024)
     print(f"Installer built successfully: {installer_exe} ({size_mb:.2f} MB)")
+    print(f"SHA-256 ({sums_file.name}): {digest}")
     return 0
 
 

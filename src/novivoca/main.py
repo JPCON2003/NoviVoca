@@ -1,7 +1,8 @@
-"""Application entry point for NoviVoca v1.0.0."""
+"""Application entry point for NoviVoca v1.1.0 with single-instance lock."""
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import sys
 from pathlib import Path
@@ -19,6 +20,53 @@ from novivoca.theme.manager import ThemeManager
 from novivoca.theme.system_theme import detect_windows_dark_mode
 from novivoca.ui.main_window import MainWindow
 from novivoca.ui.splash import NoviVocaSplashScreen
+
+
+def _instance_server_name(db_path: Path) -> str:
+    """Scope the single-instance lock per database directory so isolated tests don't collide."""
+    digest = hashlib.sha256(str(db_path.resolve()).lower().encode("utf-8")).hexdigest()[:12]
+    return f"NoviVoca_SingleInstance_{digest}"
+
+
+def _try_notify_running_instance(server_name: str) -> bool:
+    """If another NoviVoca instance owns `server_name`, ask it to activate and return True."""
+    try:
+        from PySide6.QtNetwork import QLocalSocket
+
+        sock = QLocalSocket()
+        sock.connectToServer(server_name)
+        if sock.waitForConnected(250):
+            sock.write(b"ACTIVATE")
+            sock.flush()
+            sock.waitForBytesWritten(250)
+            sock.disconnectFromServer()
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _start_instance_server(server_name: str, window: MainWindow):
+    """Listen for subsequent NoviVoca launches and bring the existing window to front."""
+    try:
+        from PySide6.QtNetwork import QLocalServer
+
+        QLocalServer.removeServer(server_name)
+        server = QLocalServer(window)
+        if server.listen(server_name):
+            def _on_new_connection() -> None:
+                client = server.nextPendingConnection()
+                if client is not None:
+                    client.waitForReadyRead(200)
+                    client.disconnectFromServer()
+                    client.deleteLater()
+                window.bring_to_front()
+
+            server.newConnection.connect(_on_new_connection)
+            return server
+    except Exception:
+        pass
+    return None
 
 
 def _detect_initial_dark_mode(db_path: Path) -> bool:
@@ -50,7 +98,7 @@ def _set_windows_app_user_model_id() -> None:
         try:
             import ctypes
 
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("NoviVoca.Desktop.App.1.0")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("NoviVoca.Desktop.App.1.1")
         except Exception:
             pass
 
@@ -68,6 +116,11 @@ def main() -> int:
     app.setApplicationVersion(__version__)
     app.setFont(QFont("Segoe UI", 10))
 
+    db_path = get_database_path()
+    server_name = _instance_server_name(db_path)
+    if _try_notify_running_instance(server_name):
+        return 0
+
     icon_path = get_branding_dir() / "icon_nv.ico"
     if not icon_path.exists():
         icon_path = get_branding_dir() / "icon_nv_256.png"
@@ -75,7 +128,6 @@ def main() -> int:
         app.setWindowIcon(QIcon(str(icon_path)))
 
     # Display minimalist splash screen strictly during real DB + window initialization (no fake delay)
-    db_path = get_database_path()
     splash = NoviVocaSplashScreen(is_dark=_detect_initial_dark_mode(db_path))
     screen_geo = app.primaryScreen().availableGeometry()
     splash.move(
@@ -92,10 +144,13 @@ def main() -> int:
     theme_manager.apply()
 
     window = MainWindow(container, i18n, theme_manager)
+    _instance_server = _start_instance_server(server_name, window)
     window.show()
     splash.close()
 
     exit_code = app.exec()
+    if _instance_server is not None:
+        _instance_server.close()
     container.close()
     return exit_code
 

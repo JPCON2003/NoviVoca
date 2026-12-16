@@ -17,6 +17,7 @@ a = Analysis(
     hiddenimports=[
         "PySide6.QtSvg",
         "PySide6.QtXml",
+        "PySide6.QtNetwork",
     ],
     hookspath=[],
     hooksconfig={},
@@ -59,7 +60,6 @@ a = Analysis(
         "PySide6.QtWebSockets",
         "PySide6.QtOpenGL",
         "PySide6.QtOpenGLWidgets",
-        "PySide6.QtNetwork",
         "tkinter",
         "matplotlib",
         "numpy",
